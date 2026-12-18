@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NANCHANG THERMAL° · 南昌主城区热环境科研交互工作台 (2000–2025)</title>
+  <meta name="description" content="基于 2000–2025 六期 Landsat、ECOSTRESS 昼夜热红外、3D 建筑形态、GeoShapley 归因与分龄人口数据的南昌主城区 300m 格网热环境科研交互工作台。" />
+  <link rel="preconnect" href="https://unpkg.com" />
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.3.0/dist/maplibre-gl.css" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- 顶部悬浮磨砂「药丸套药丸」学术导航栏 -->
+    <header class="topbar" role="banner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">NC°</span>
+        <div class="brand-text">
+          <span class="brand-kicker">NANCHANG THERMAL ATLAS · 2000–2025</span>
+          <h1>南昌主城热环境科研工作台</h1>
+        </div>
+      </div>
+
+      <!-- 中央悬浮磨砂药丸导航（Pill-in-Pill） -->
+      <nav class="nav-pill-outer" id="topic-controls" aria-label="四大科研分析章节">
+        <button type="button" class="nav-pill-item is-active" data-topic="suhii">
+          <span class="pill-num">01</span>时空演变
+        </button>
+        <button type="button" class="nav-pill-item" data-topic="daynight">
+          <span class="pill-num">02</span>昼夜反转
+        </button>
+        <button type="button" class="nav-pill-item" data-topic="shap">
+          <span class="pill-num">03</span>3D归因
+        </button>
+        <button type="button" class="nav-pill-item" data-topic="equity">
+          <span class="pill-num">04</span>热公平
+        </button>
+      </nav>
+
+      <!-- 右侧轻量功能胶囊 -->
+      <div class="topbar-actions">
+        <button type="button" id="btn-3d-toggle" class="ghost-pill" title="按 300m 格网平均建筑高度 (mBH) 切换 2.5D 拉伸视角">
+          3D 形态
+        </button>
+        <button type="button" id="btn-notes" class="ghost-pill" title="查看论文批判手记、Vibe Mapping 日志与 10 项自查清单">
+          手记与自查
+        </button>
+        <button type="button" id="btn-mobile-left" class="ghost-pill mobile-only" aria-expanded="false" aria-controls="left-rail">
+          参数
+        </button>
+        <button type="button" id="btn-mobile-right" class="ghost-pill mobile-only" aria-expanded="false" aria-controls="right-drawer">
+          洞察
+        </button>
+      </div>
+    </header>
+
+    <!-- 三栏圆角科研工作台主体（左参数栏 + 中央圆角地图框 + 右结果洞察抽屉） -->
+    <main class="workbench">
+      <!-- 左侧可折叠参数栏 -->
+      <aside id="left-rail" class="rail-card left-rail" aria-label="空间参数与图层控制">
+        <div class="rail-head">
+          <div>
+            <span class="micro-kicker" id="rail-kicker">CHAPTER 01 / 04 · WORKBENCH</span>
+            <h2 class="serif-title" id="rail-title">热岛时空演变</h2>
+          </div>
+          <button type="button" id="btn-toggle-left" class="circle-icon" title="收起左侧参数栏" aria-label="收起左侧参数栏">‹</button>
+        </div>
+
+        <div class="rail-scroll">
+          <!-- 子面板 01：6期时间滑块 -->
+          <div id="sub-suhii" class="ctrl-block">
+            <div class="ctrl-head">
+              <span>Landsat 6 期热岛强度 (SUHII)</span>
+              <button type="button" id="btn-play-years" class="tiny-pill">▶ 播放</button>
+            </div>
+            <input type="range" id="year-slider" min="0" max="5" step="1" value="5" aria-label="选择年份" />
+            <div class="year-ticks" id="year-ticks">
+              <button type="button" data-idx="0">2000</button>
+              <button type="button" data-idx="1">2005</button>
+              <button type="button" data-idx="2">2010</button>
+              <button type="button" data-idx="3">2015</button>
+              <button type="button" data-idx="4">2020</button>
+              <button type="button" data-idx="5" class="is-on">2025</button>
+            </div>
+            <div class="seg-pill mt-10" id="suhii-metric-group">
+              <button type="button" class="seg-item is-active" data-metric="year">当期 SUHII</button>
+              <button type="button" class="seg-item" data-metric="delta">25年变化 Δ</button>
+            </div>
+          </div>
+
+          <!-- 子面板 02：昼夜对比 -->
+          <div id="sub-daynight" class="ctrl-block is-hidden">
+            <p class="ctrl-note">对比白天 Landsat 与夜间 ECOSTRESS 热红外表面温度，揭示建筑硬地与赣江水体的昼夜热反转机制。</p>
+            <div class="seg-pill" id="dn-group">
+              <button type="button" class="seg-item is-active" data-field="ld">白天 LST</button>
+              <button type="button" class="seg-item" data-field="ln">夜间 LST</button>
+            </div>
+          </div>
+
+          <!-- 子面板 03：GeoShapley 3D 形态归因 -->
+          <div id="sub-shap" class="ctrl-block is-hidden">
+            <p class="ctrl-note">5 折 Spatial-CV（白天 R²=0.800）300m 格网 GeoShapley 边际温度贡献（℃）：</p>
+            <div class="step-list" id="shap-group">
+              <button type="button" class="step-btn is-active" data-field="bd"><em>01</em><span>建筑密度增温 BCR_Day</span></button>
+              <button type="button" class="step-btn" data-field="td"><em>02</em><span>高大乔木降温 Tree_Day</span></button>
+              <button type="button" class="step-btn" data-field="gd"><em>03</em><span>白天空间效应 GEO_Day</span></button>
+              <button type="button" class="step-btn" data-field="gn"><em>04</em><span>夜间空间效应 GEO_Night</span></button>
+            </div>
+          </div>
+
+          <!-- 子面板 04：老年热公平与 IPCC 风险 -->
+          <div id="sub-equity" class="ctrl-block is-hidden">
+            <p class="ctrl-note">叠合 WorldPop 分龄人口与热暴露，识别东岸老城 ≥65 岁高龄高风险区：</p>
+            <div class="seg-pill" id="eq-group">
+              <button type="button" class="seg-item is-active" data-field="risk">IPCC 热风险</button>
+              <button type="button" class="seg-item" data-field="p65">≥65岁密度</button>
+            </div>
+          </div>
+
+          <!-- 4 站空间故事导览 -->
+          <div class="ctrl-block">
+            <span class="micro-kicker">GUIDED TOUR · 空间运镜</span>
+            <div class="story-list" id="story-controls">
+              <button type="button" class="story-row is-active" data-stop="overview"><em>00</em><span>南昌主城全域总览</span><i>↗</i></button>
+              <button type="button" class="story-row" data-stop="oldtown"><em>01</em><span>东岸老城 · 高龄热岛叠加</span><i>↗</i></button>
+              <button type="button" class="story-row" data-stop="ganjiang"><em>02</em><span>赣江冷廊 · 昼夜热反转</span><i>↗</i></button>
+              <button type="button" class="story-row" data-stop="honggutan"><em>03</em><span>红谷滩 · 25 年热扩张</span><i>↗</i></button>
+              <button type="button" class="story-row" data-stop="bluegreen"><em>04</em><span>象湖艾溪湖 · 蓝绿冷岛</span><i>↗</i></button>
+            </div>
+          </div>
+
+          <!-- 叠加要素与透明度 -->
+          <div class="ctrl-block">
+            <span class="micro-kicker">MAP LAYERS · 要素叠加</span>
+            <div class="check-stack">
+              <label class="check-row"><input type="checkbox" id="chk-transect" checked /><span>跨赣江 23.4 km 典型剖面线</span></label>
+              <label class="check-row"><input type="checkbox" id="chk-sde" checked /><span>2000–2025 热点重心迁移轨迹</span></label>
+              <label class="check-row"><input type="checkbox" id="chk-core" checked /><span>南昌主城核心研究区边界</span></label>
+            </div>
+            <div class="opacity-row">
+              <span>格网透明度</span>
+              <input type="range" id="opacity-slider" min="0.25" max="0.95" step="0.05" value="0.78" aria-label="格网透明度" />
+              <strong id="opacity-val">78%</strong>
+            </div>
+          </div>
+
+          <div class="rail-footnote">
+            数据 100% 源于毕业论文实测与建模（8,282 格 300m 网格，零模拟数据）。点击地图任意格网可在右侧查看 3D 阈值诊断。
+          </div>
+        </div>
+      </aside>
+
+      <!-- 中央圆角地图框 -->
+      <section class="map-frame" aria-label="交互地图舞台">
+        <div id="map" class="map-canvas"></div>
+
+        <!-- 展开左右栏的悬浮耳标（收起时显示） -->
+        <button type="button" id="btn-expand-left" class="edge-tab edge-left is-hidden" title="展开左侧参数栏">参数 ›</button>
+        <button type="button" id="btn-expand-right" class="edge-tab edge-right is-hidden" title="展开右侧科研洞察">‹ 洞察</button>
+
+        <!-- 左上角悬浮磨砂指标胶囊与复位 -->
+        <div class="map-float-tl">
+          <div class="glass-kpi">
+            <span class="gk-dot"></span>
+            <span id="active-layer-badge">2025 SUHII</span>
+            <strong id="float-kpi-val">均值 +2.01℃</strong>
+          </div>
+          <button type="button" id="btn-reset-view" class="glass-btn" title="复位至南昌主城全景">⌂ 南昌全域</button>
+          <button type="button" id="btn-tdt-key" class="glass-btn" title="配置自定义天地图 Key">⚙ Key</button>
+        </div>
+
+        <!-- 右上角悬浮磨砂底图切换胶囊 -->
+        <div class="map-float-tr">
+          <div class="basemap-pill" role="group" aria-label="天地图合规底图切换">
+            <button type="button" class="bm-btn is-active" data-bm="tdt-vec">矢量</button>
+            <button type="button" class="bm-btn" data-bm="tdt-img">影像</button>
+            <button type="button" class="bm-btn" data-bm="tdt-ter">地形</button>
+            <button type="button" class="bm-btn" data-bm="minimal">无底图</button>
+          </div>
+        </div>
+
+        <!-- 故事导览悬浮说明条 -->
+        <div id="story-caption" class="story-caption is-hidden" role="status"></div>
+
+        <!-- 离线/降级提示条 -->
+        <div id="map-banner" class="map-banner is-hidden" role="status">
+          <span id="map-banner-text"></span>
+          <button type="button" id="btn-banner-close" aria-label="关闭提示">✕</button>
+        </div>
+
+        <!-- 左下角悬浮磨砂连续色标图例 -->
+        <div id="legend-box" class="legend-glass">
+          <div class="legend-title" id="legend-title">2025 年相对热岛强度 SUHII (℃)</div>
+          <div class="legend-ramp" id="legend-ramp"></div>
+          <div class="legend-labels" id="legend-labels"></div>
+          <div class="legend-extra">
+            <span><i class="leg-line-tr"></i>跨赣江剖面</span>
+            <span><i class="leg-line-sde"></i>热点重心迁移</span>
+          </div>
+        </div>
+
+        <!-- 底部可折叠跨赣江 23.4 km 剖面联动条 -->
+        <section id="transect-dock" class="transect-dock" aria-label="跨赣江 23.4 km 热环境交互剖面">
+          <div class="transect-head">
+            <div class="transect-title">
+              <span class="tr-tag">TRANSECT</span>
+              <strong>跨赣江 W→E 典型剖面 (23.4 km)</strong>
+              <span id="transect-readout" class="transect-readout">悬停或点击剖面曲线，地图同步定位对应点位</span>
+            </div>
+            <button type="button" id="btn-transect-toggle" class="tiny-pill" aria-expanded="true">收起 ▾</button>
+          </div>
+          <div id="transect-chart" class="transect-chart"></div>
+        </section>
+
+        <!-- 底部细状态栏（经纬度 + 审图号永不隐藏） -->
+        <div class="map-statusbar" role="contentinfo">
+          <span id="status-coords">28.6750°N, 115.8900°E · EPSG:4326</span>
+          <span id="status-zoom">z 10.6</span>
+          <span id="status-credit" class="status-credit">
+            底图：天地图（CGCS2000）· 审图号 GS(2024)0650号 · 300m 规则格网
+          </span>
+        </div>
+      </section>
+
+      <!-- 右侧可折叠科研洞察与结果抽屉 -->
+      <aside id="right-drawer" class="rail-card right-drawer" aria-label="科研统计洞察与单格网诊断">
+        <div class="rail-head">
+          <div>
+            <span class="micro-kicker">ANALYTICAL INSIGHTS</span>
+            <h2 class="serif-title">核心指标与诊断</h2>
+          </div>
+          <button type="button" id="btn-toggle-right" class="circle-icon" title="收起右侧洞察栏" aria-label="收起右侧洞察栏">›</button>
+        </div>
+
+        <div class="rail-scroll">
+          <!-- 深森林绿主题 KPI 摘要卡 -->
+          <div class="hero-metric-card">
+            <div class="hm-top">
+              <span class="hm-kicker">NANCHANG CORE · 8,282 GRIDS</span>
+              <span class="hm-badge">2000–2025</span>
+            </div>
+            <div class="hm-main">
+              <strong>+2.01<small>℃</small></strong>
+              <span>2025 主城均值相对热岛强度 (2000年 +0.64℃)</span>
+            </div>
+            <div class="hm-grid">
+              <div><em>≥65岁 PWHE</em><b>0.6513</b></div>
+              <div><em>S4 老年降温</em><b>-0.384℃</b></div>
+              <div><em>白天 Spatial R²</em><b>0.800</b></div>
+              <div><em>BCR 增温拐点</em><b>0.135</b></div>
+            </div>
+          </div>
+
+          <!-- 点击任意 300m 格网时展示的诊断卡片 -->
+          <section id="cell-card" class="insight-card cell-focus is-hidden" aria-live="polite">
+            <div class="ic-head">
+              <div>
+                <span class="micro-kicker" id="c-kicker">300m GRID DIAGNOSTIC</span>
+                <h3 class="serif-sub" id="c-title">格网诊断</h3>
+              </div>
+              <button type="button" id="btn-close-cell" class="circle-icon sm" aria-label="关闭格网诊断">✕</button>
+            </div>
+            <div class="cell-metrics" id="c-metrics"></div>
+            <div class="cell-thresholds" id="c-thresholds"></div>
+            <div class="cell-shap" id="c-shap"></div>
+          </section>
+
+          <!-- 联动科研图表卡 -->
+          <section class="insight-card">
+            <div class="ic-head">
+              <div>
+                <span class="micro-kicker" id="chart-sub">MODIS 26YR + LANDSAT 6P</span>
+                <h3 class="serif-sub" id="chart-title">热岛强度 25 年演变趋势</h3>
+              </div>
+            </div>
+            <div id="dynamic-chart" class="chart-wrap" aria-live="polite"></div>
+          </section>
+
+          <!-- 典型蓝绿斑块降温效能排行 + CSV 导出 -->
+          <section class="insight-card">
+            <div class="ic-head">
+              <div>
+                <span class="micro-kicker">COOLING PATCHES · TVoE TOP 6</span>
+                <h3 class="serif-sub">蓝绿斑块降温效能排行</h3>
+              </div>
+              <button type="button" id="btn-export-csv" class="tiny-pill" title="导出论文核心指标汇总 CSV">导出 CSV</button>
+            </div>
+            <ul id="cooling-rank" class="rank-list"></ul>
+          </section>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- 制图手记、Vibe Mapping 反思日志与 10 项自查弹窗 -->
+  <div id="notes-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="notes-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="micro-kicker">CARTOGRAPHIC NOTES & VIBE MAPPING LOG</span>
+          <h2 class="serif-title" id="notes-title">制图手记、反思日志与 10 项自查</h2>
+        </div>
+        <button type="button" id="btn-close-notes" class="circle-icon" aria-label="关闭手记">✕</button>
+      </div>
+      <div class="modal-body">
+        <h3>一、论文核心地理发现与批判性制图设计</h3>
+        <ol class="notes-list">
+          <li><strong>25 年热岛强度翻三倍：</strong>2000–2025 年南昌主城均值 SUHII 从 <code>+0.64℃</code> 升至 <code>+2.01℃</code>，农田（LCZ D）转为紧凑低/中层建成区分别带来 <code>+9.21℃</code> / <code>+6.99℃</code> 增温。</li>
+          <li><strong>赣江冷廊的昼夜热反转：</strong>跨江 23.4 km 剖面揭示 12–13 km 赣江水面白天形成 <code>-11℃</code> 超强冷谷（33.3℃），夜间因水体高热容反而呈现 28℃ 相对暖带。</li>
+          <li><strong>老年热公平与 S4 精准靶向降温：</strong>≥65 岁老年暴露 PWHE（0.6513）居全龄最高；S4 精准投放使老年暴露下降 <code>-0.384℃</code>（为普惠增绿 S2 的 1.7 倍），基尼系数降至 <code>0.1059</code>。</li>
+        </ol>
+
+        <h3>二、Vibe Mapping 迭代与人工纠偏</h3>
+        <ul class="notes-list">
+          <li><strong>Round 1 · 论文数据轻量化：</strong>从毕业论文 <code>Processed_Nanchang</code> 提取 300m 核心格网、跨江剖面与情景表，通过 Python 从 <code>EPSG:4548</code> 重投影至 <code>EPSG:4326</code>，8,282 格网仅 4.65 MB。</li>
+          <li><strong>Round 2 · 底图图层化零闪烁修复：</strong>修复 MapLibre v5 调用 <code>setStyle()</code> 导致二次切底图时热力格网丢失的问题，改为三组天地图底层常驻 + 显隐切换，切换零闪烁。</li>
+          <li><strong>Round 3 · 杂志感三栏工作台重构：</strong>融合编辑杂志级衬线排版、悬浮药丸导航与深森林绿（<code>#173F35</code>）+ 米白纸面（<code>#F5F2EA</code>）设计系统，兼顾科研深度与视觉克制。</li>
+          <li><strong>Round 4 · 移动端竖屏核验：</strong>桌面端与 390×844 手机竖屏全链路验证，确保零 Console 报错、无横向溢出。</li>
+        </ul>
+
+        <h3>三、Web 地图提交前 10 项规范自查</h3>
+        <ul class="checklist">
+          <li>☑ <strong>[红线] 国家版图严格合规：</strong>单城市尺度采用天地图 CGCS2000 官方底图（GS(2024)0650号），无海外错界。</li>
+          <li>☑ <strong>[红线] 数据真实可溯源：</strong>全部 5 份数据来自毕业论文真实成果，独立存于 <code>./data/</code> 通过 <code>fetch()</code> 加载，零 mockData。</li>
+          <li>☑ <strong>坐标系与底图一致：</strong>由 EPSG:4548 精确重投影至 EPSG:4326，与天地图 CGCS2000 严密对齐无偏移。</li>
+          <li>☑ <strong>投影选择合理：</strong>城市局部尺度采用 Web Mercator 叠加动态比例尺，并支持按 <code>mBH</code> 进行 2.5D 建筑高度拉伸。</li>
+          <li>☑ <strong>统计指标与分级科学：</strong>正负指标使用 0 值对称 RdBu 发散色带，绝对指标采用 YlOrBr 顺序分级并标明单位。</li>
+          <li>☑ <strong>色彩克制且色盲友好：</strong>米白纸面 + 深森林绿克制界面配科学数据色带，图底分离清晰。</li>
+          <li>☑ <strong>地图要素完整规范：</strong>主副标题、动态色标图例、比例尺、复位按钮、审图号与数据来源齐全。</li>
+          <li>☑ <strong>交互清晰兼容移动端：</strong>Click 格网下钻 + 跨江剖面联动 + 手机竖屏抽屉折叠，零 Console 报错。</li>
+          <li>☑ <strong>加载性能流畅：</strong>8,282 格网经 WebGL 硬件渲染，4.65 MB 单文件流畅加载。</li>
+          <li>☑ <strong>公网可访问与过程透明：</strong>零构建纯静态工程支持 GitHub Pages 部署，附完整 README 与实践日志。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- 自定义天地图 Key 弹窗 -->
+  <div id="key-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="key-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-head">
+        <div>
+          <span class="micro-kicker">TIANDITU TOKEN</span>
+          <h2 class="serif-title" id="key-title">配置天地图浏览器端 Key</h2>
+        </div>
+        <button type="button" id="btn-close-key" class="circle-icon" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="ctrl-note">默认已内置可用天地图 Key；如遇配额限制，可粘贴你在 <a href="https://console.tianditu.gov.cn/" target="_blank" rel="noopener">天地图控制台</a> 申请的 Key（仅存本地）。</p>
+        <input type="text" id="input-tdt-key" class="text-input" placeholder="粘贴天地图 Key（留空恢复默认）" />
+        <div class="modal-actions">
+          <button type="button" id="btn-save-key" class="primary-pill">保存并应用</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/maplibre-gl@5.3.0/dist/maplibre-gl.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
